@@ -23,7 +23,7 @@ import { useDocumentsForm } from '../hooks/useDocumentsForm';
 import { useConfirmationActions } from '../hooks/useConfirmationActions';
 import { useModalHandlers } from '../hooks/useModalHandlers';
 import { getModalProps } from '../utils/modalConfigs';
-import { getSizeText, getVaccineStatusColor, getVaccineStatusBadgeData, formatDate } from '../utils/petUtils';
+import { getSizeText, getVaccineStatusColor, getVaccineStatusBadgeData, formatDate, getVaccineExpiry } from '../utils/petUtils';
 import { useSettings } from '../hooks/useSettings';
 import { calculateHumanYears } from './PetList/helpers';
 
@@ -51,7 +51,7 @@ import '../styles/dogPortfolio.css';
 
 export default function DogPortfolio() {
   const { t, locale } = useTranslation();
-  const { getDateFormat, getWeightUnitLabel, formatWeight } = useSettings();
+  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays } = useSettings();
 
   // Toast notifications
   const { toast, showToast, hideToast } = useToast();
@@ -299,9 +299,11 @@ export default function DogPortfolio() {
   const dewormings = portfolio?.dewormings || [];
   const medicalReviews = portfolio?.medical_reviews || [];
   const documents = portfolio?.documents || [];
+  const vaccineExpiry = getVaccineExpiry(vaccines, getVaccineReminderDays());
 
   // Calculate pending counts
-  const pendingVaccines = getPendingCount(vaccines, 'vaccines');
+  const pendingVaccines = getPendingCount(vaccines, 'vaccines')
+    + [...vaccineExpiry.expired, ...vaccineExpiry.expiringSoon].filter((v: any) => (v.status || 'pending') !== 'pending').length;
   const pendingMedications = getPendingCount(medications, 'medications');
   const pendingDewormings = getPendingCount(dewormings, 'dewormings');
   const totalPending = pendingVaccines + pendingMedications + pendingDewormings;
@@ -412,6 +414,7 @@ export default function DogPortfolio() {
                     onDelete={handleDeleteVaccine}
                     onComplete={handleMarkVaccineCompleted}
                     linkedDocuments={documents.filter((d: any) => d.links?.some((l: any) => l.linked_type === 'vaccine' && Number(l.linked_id) === vaccine.id))}
+                    expiry={vaccineExpiry.expired.includes(vaccine) ? 'expired' : vaccineExpiry.expiringSoon.includes(vaccine) ? 'expiring' : undefined}
                   />
                 ))}
             </div>

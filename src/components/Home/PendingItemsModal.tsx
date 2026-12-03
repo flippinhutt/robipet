@@ -39,10 +39,8 @@ export default function PendingItemsModal({
   t,
   formatDate
 }: PendingItemsModalProps) {
-  const pendingVaccines = vaccines.filter((v: any) => {
-    const status = v.status || 'pending';
-    return status === 'pending' || status === 'overdue';
-  });
+  // HomeView ya pasa solo las vacunas que requieren atención (pendientes, caducadas o a punto de caducar)
+  const pendingVaccines = vaccines;
 
   const pendingMedications = medications.filter((m: any) => {
     const status = m.status || 'pending';

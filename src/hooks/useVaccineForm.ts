@@ -4,6 +4,7 @@ import { petApi } from '../services/petApi';
 export interface VaccineFormData {
   vaccine_name: string;
   vaccine_date: string;
+  next_due_date: string;
   veterinarian: string;
   notes: string;
   status: 'completed' | 'pending';
@@ -22,6 +23,7 @@ export function useVaccineForm(
   const [vaccineForm, setVaccineForm] = useState<VaccineFormData>({
     vaccine_name: '',
     vaccine_date: new Date().toISOString().split('T')[0],
+    next_due_date: '',
     veterinarian: '',
     notes: '',
     status: 'pending'
@@ -33,6 +35,7 @@ export function useVaccineForm(
     setVaccineForm({
       vaccine_name: '',
       vaccine_date: new Date().toISOString().split('T')[0],
+      next_due_date: '',
       veterinarian: '',
       notes: '',
       status: 'pending'
@@ -47,6 +50,7 @@ export function useVaccineForm(
     setVaccineForm({
       vaccine_name: vaccine.vaccine_name,
       vaccine_date: vaccine.vaccine_date,
+      next_due_date: vaccine.next_due_date || '',
       veterinarian: vaccine.veterinarian || '',
       notes: vaccine.notes || '',
       status: currentStatus
@@ -111,6 +115,7 @@ export function useVaccineForm(
     setVaccineForm({
       vaccine_name: '',
       vaccine_date: new Date().toISOString().split('T')[0],
+      next_due_date: '',
       veterinarian: '',
       notes: '',
       status: 'pending'

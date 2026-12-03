@@ -384,6 +384,34 @@ export default function ConfigContent() {
         </div>
       </div>
 
+      {/* Vaccine expiry reminder */}
+      <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 p-4">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+            <Icon icon="mdi:needle" className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-white">{t('config.vaccineReminder.title')}</h3>
+            <p className="text-slate-400 text-sm">{t('config.vaccineReminder.description')}</p>
+          </div>
+        </div>
+
+        <div className="relative">
+          <select
+            className="w-full pl-10 pr-4 py-3 border border-slate-700 rounded-xl bg-slate-800/50 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 appearance-none cursor-pointer"
+            value={settings.vaccineReminderDays ?? '30'}
+            onChange={(e) => updateSetting('vaccineReminderDays', e.target.value)}
+          >
+            <option value="0">{t('config.vaccineReminder.off')}</option>
+            {[7, 14, 30, 60, 90].map(days => (
+              <option key={days} value={String(days)}>{t('config.vaccineReminder.daysBefore', { days })}</option>
+            ))}
+          </select>
+          <Icon icon="mdi:bell-ring-outline" className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <Icon icon="mdi:chevron-down" className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+        </div>
+      </div>
+
       {/* AI Vision model (admin only; the API enforces it too) */}
       {isAdmin && <AiVisionSetting updateSetting={updateSetting} />}
     </div>

@@ -11,7 +11,8 @@
     "astro": "astro",
     "phpprod": "php -S localhost:8081 -t . api/router.php",
     "phpdev": "php -S localhost:8081 api/router.php",
-    "update-version": "node scripts/update-version.js"
+    "update-version": "node scripts/update-version.js",
+    "check:utils": "node --experimental-strip-types src/utils/petUtils.check.ts"
   },
   "dependencies": {
     "@iconify/react": "^6.0.0",

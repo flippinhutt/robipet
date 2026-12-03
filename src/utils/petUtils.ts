@@ -182,3 +182,26 @@ export const addWeightRecord = async (petId: string, weight: number, date: strin
     console.log('Error al guardar registro de peso:', weightError);
   }
 };
+// Suma años a una fecha YYYY-MM-DD. UTC evita desfases de zona horaria; 29-feb pasa a 1-mar en años no bisiestos
+export const addYears = (date: string, years: number) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y + years, m - 1, d)).toISOString().split('T')[0];
+};
+
+// Caducidad de vacunas: solo cuenta el registro más reciente de cada vacuna (un refuerzo sustituye al anterior).
+// shortcut: agrupa por nombre exacto (sin mayúsculas/espacios); "Rabies" y "Rabies vaccine" son vacunas distintas
+export const getVaccineExpiry = (vaccines: any[] = [], reminderDays: number) => {
+  const latest = new Map<string, any>();
+  for (const v of vaccines) {
+    const key = (v.vaccine_name || '').trim().toLowerCase();
+    if (!latest.has(key) || v.vaccine_date > latest.get(key).vaccine_date) latest.set(key, v);
+  }
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD en hora local
+  const [y, m, d] = today.split('-').map(Number);
+  const soonLimit = new Date(Date.UTC(y, m - 1, d + reminderDays)).toISOString().split('T')[0];
+  const current = [...latest.values()].filter(v => v.next_due_date);
+  return {
+    expired: current.filter(v => v.next_due_date < today),
+    expiringSoon: reminderDays > 0 ? current.filter(v => v.next_due_date >= today && v.next_due_date <= soonLimit) : []
+  };
+};

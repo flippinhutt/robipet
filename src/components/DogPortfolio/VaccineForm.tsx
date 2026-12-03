@@ -1,10 +1,12 @@
 import { Icon } from '@iconify/react';
 import { useTranslation } from '../../hooks/useTranslation';
 import DocumentLinkSelector from './DocumentLinkSelector';
+import { addYears } from '../../utils/petUtils';
 
 interface VaccineFormData {
   vaccine_name: string;
   vaccine_date: string;
+  next_due_date: string;
   veterinarian: string;
   notes: string;
   status: 'completed' | 'pending';
@@ -109,6 +111,37 @@ export default function VaccineForm({
             </select>
             <Icon icon="mdi:chevron-down" className="absolute right-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
             <Icon icon="mdi:clock-outline" className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+          </div>
+        </div>
+
+        <div className="group md:col-span-2">
+          <label className="block text-slate-300 font-semibold mb-3 text-sm flex items-center gap-2 group-hover:text-slate-200 transition-colors">
+            <Icon icon="mdi:calendar-alert" className="w-4 h-4 text-emerald-400" />
+            {t('portfolio.vaccines.nextDueDate')} {t('portfolio.vaccines.optional')}
+          </label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <input
+                type="date"
+                value={formData.next_due_date}
+                onChange={(e) => handleInputChange('next_due_date', e.target.value)}
+                className="w-full px-4 py-3 pl-12 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white focus:ring-2 focus:ring-emerald-400/50 focus:border-emerald-400/50 focus:bg-slate-700/80 transition-all duration-300 hover:border-slate-500/70"
+              />
+              <Icon icon="mdi:calendar-clock" className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+            </div>
+            <div className="flex gap-2">
+              {[1, 3].map(years => (
+                <button
+                  key={years}
+                  type="button"
+                  disabled={!formData.vaccine_date}
+                  onClick={() => handleInputChange('next_due_date', addYears(formData.vaccine_date, years))}
+                  className="flex-1 sm:flex-none px-4 py-3 bg-slate-700/50 border border-slate-600/50 hover:border-emerald-400/50 hover:text-emerald-300 rounded-xl text-white font-medium transition-all disabled:opacity-50"
+                >
+                  {t(years === 1 ? 'portfolio.vaccines.oneYear' : 'portfolio.vaccines.threeYears')}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

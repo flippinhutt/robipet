@@ -78,6 +78,12 @@ export const useSettings = () => {
     return settings.weightUnit === 'lb' ? 'lb' : 'kg';
   };
 
+  // Días de antelación para avisar de vacunas que caducan; 0 = desactivado
+  const getVaccineReminderDays = () => {
+    const days = parseInt(settings.vaccineReminderDays ?? '30', 10);
+    return isNaN(days) ? 30 : days;
+  };
+
   const formatWeight = (valueInKg: number | string | null | undefined): string => {
     if (valueInKg == null || valueInKg === '') return '';
     const num = typeof valueInKg === 'string' ? parseFloat(valueInKg) : valueInKg;
@@ -88,5 +94,5 @@ export const useSettings = () => {
     return num % 1 === 0 ? num.toString() : num.toFixed(1);
   };
 
-  return { settings, loading, updateSetting, getCurrencySymbol, getCurrencyIcon, getDateFormat, getWeightUnitLabel, formatWeight };
+  return { settings, loading, updateSetting, getCurrencySymbol, getCurrencyIcon, getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays };
 };

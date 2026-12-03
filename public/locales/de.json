@@ -107,7 +107,7 @@
       "activeMedications": "Aktive Medikamente",
       "activeMedicationsDesc": "{count} laufende Behandlungen",
       "upcomingVaccines": "Bevorstehende Impfungen",
-      "upcomingVaccinesDesc": "{count} Impfungen in den nächsten 7 Tagen",
+      "upcomingVaccinesDesc": "{count} Impfungen laufen in den nächsten {days} Tagen ab",
       "viewDetails": "Details anzeigen"
     },
     "pending": {
@@ -263,6 +263,12 @@
       "useDefault": "Standard ({model})",
       "disabled": "Aus (kein Modell gewählt)",
       "noModels": "Keine Bildmodelle gefunden. Prüfe, ob der Server erreichbar ist und ein Bildmodell installiert hat (z. B. ollama pull llama3.2-vision)."
+    },
+    "vaccineReminder": {
+      "title": "Impf-Ablauferinnerung",
+      "description": "Auf der Startseite warnen, bevor eine Impfung abläuft",
+      "off": "Aus (nur nach Ablauf warnen)",
+      "daysBefore": "{days} Tage vorher"
     }
   },
   "common": {
@@ -510,7 +516,10 @@
       "complete": "Abschließen",
       "noVaccines": "Keine Impfungen erfasst",
       "addFirstVaccine": "Fügen Sie die erste Impfung Ihres Haustieres hinzu",
-      "optional": "(optional)"
+      "optional": "(optional)",
+      "oneYear": "1 Jahr",
+      "threeYears": "3 Jahre",
+      "expiresSoon": "Läuft bald ab"
     },
     "weight": {
       "title": "Gewichtsverlauf",

@@ -6,7 +6,7 @@ import PendingItemsButton from './PendingItemsButton';
 import PendingItemsModal from './PendingItemsModal';
 import Modal from '../ui/Modal';
 import { useSettings } from '../../hooks/useSettings';
-import { formatDateObj } from '../../utils/petUtils';
+import { formatDateObj, getVaccineExpiry } from '../../utils/petUtils';
 import { calculateHumanYears } from '../PetList/helpers';
 
 interface HomeViewProps {
@@ -18,20 +18,22 @@ interface HomeViewProps {
 export default function HomeView({ portfolio, onNavigateToSection, t }: HomeViewProps) {
   const { dog_info, vaccines, medications, dewormings, medical_reviews, weight_history, documents } = portfolio || {};
   const [showPendingModal, setShowPendingModal] = useState(false);
-  const { getDateFormat, getWeightUnitLabel, formatWeight } = useSettings();
+  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays } = useSettings();
+  const vaccineExpiry = useMemo(() => getVaccineExpiry(vaccines, getVaccineReminderDays()), [vaccines, getVaccineReminderDays()]);
+
+  // Vacunas que requieren atención: pendientes + caducadas + a punto de caducar (sin duplicados)
+  const vaccinesNeedingAttention = useMemo(() => {
+    const pending = vaccines?.filter((v: any) => ['pending', 'overdue'].includes(v.status || 'pending')) || [];
+    const ids = new Set(pending.map((v: any) => v.id));
+    return [...pending, ...[...vaccineExpiry.expired, ...vaccineExpiry.expiringSoon].filter((v: any) => !ids.has(v.id))];
+  }, [vaccines, vaccineExpiry]);
 
   // Calculate alerts
   const alerts = useMemo(() => {
-    const now = new Date();
     const alertList: { type: 'urgent' | 'warning' | 'info'; title: string; description: string; action?: () => void }[] = [];
 
-    // Overdue vaccines
-    const overdueVaccines = vaccines?.filter((v: any) => {
-      if (v.status === 'pending' && v.next_due_date) {
-        return new Date(v.next_due_date) < now;
-      }
-      return false;
-    }) || [];
+    // Overdue / expiring vaccines (latest record per vaccine, completed or not)
+    const { expired: overdueVaccines, expiringSoon: upcomingVaccines } = vaccineExpiry;
 
     if (overdueVaccines.length > 0) {
       alertList.push({
@@ -53,27 +55,17 @@ export default function HomeView({ portfolio, onNavigateToSection, t }: HomeView
       });
     }
 
-    // Upcoming appointments (next 7 days)
-    const upcomingVaccines = vaccines?.filter((v: any) => {
-      if (v.next_due_date) {
-        const dueDate = new Date(v.next_due_date);
-        const diff = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-        return diff > 0 && diff <= 7;
-      }
-      return false;
-    }) || [];
-
     if (upcomingVaccines.length > 0) {
       alertList.push({
         type: 'warning',
         title: t('home.alerts.upcomingVaccines'),
-        description: t('home.alerts.upcomingVaccinesDesc', { count: upcomingVaccines.length }),
+        description: t('home.alerts.upcomingVaccinesDesc', { count: upcomingVaccines.length, days: getVaccineReminderDays() }),
         action: () => onNavigateToSection('health', 'vaccines')
       });
     }
 
     return alertList;
-  }, [vaccines, medications, t, onNavigateToSection]);
+  }, [vaccineExpiry, medications, t, onNavigateToSection]);
 
   // Current weight
   const currentWeight = weight_history?.length > 0
@@ -125,15 +117,12 @@ export default function HomeView({ portfolio, onNavigateToSection, t }: HomeView
 
   // Pending items count
   const totalPending = useMemo(() => {
-    const pVaccines = vaccines?.filter((v: any) => {
-      const s = v.status || 'pending';
-      return s === 'pending' || s === 'overdue';
-    }).length || 0;
+    const pVaccines = vaccinesNeedingAttention.length;
     const pMeds = medications?.filter((m: any) => (m.status || 'pending') === 'pending').length || 0;
     const pDeworm = dewormings?.filter((d: any) => (d.status || 'pending') === 'pending').length || 0;
     const pReviews = medical_reviews?.filter((r: any) => (r.status || 'completed') === 'pending').length || 0;
     return pVaccines + pMeds + pDeworm + pReviews;
-  }, [vaccines, medications, dewormings, medical_reviews]);
+  }, [vaccinesNeedingAttention, medications, dewormings, medical_reviews]);
 
   // Format date helper
   const formatDateLocal = (dateString: string) => {
@@ -344,7 +333,7 @@ export default function HomeView({ portfolio, onNavigateToSection, t }: HomeView
         size="lg"
       >
         <PendingItemsModal
-          vaccines={vaccines || []}
+          vaccines={vaccinesNeedingAttention}
           medications={medications || []}
           dewormings={dewormings || []}
           medicalReviews={medical_reviews || []}

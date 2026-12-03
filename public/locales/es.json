@@ -74,7 +74,7 @@
       "activeMedications": "Medicamentos activos",
       "activeMedicationsDesc": "{count} tratamientos en curso",
       "upcomingVaccines": "Próximas vacunas",
-      "upcomingVaccinesDesc": "{count} vacunas en los próximos 7 días",
+      "upcomingVaccinesDesc": "{count} vacunas caducan en los próximos {days} días",
       "viewDetails": "Ver detalles"
     },
     "pending": {
@@ -280,6 +280,12 @@
       "useDefault": "Predeterminado ({model})",
       "disabled": "Desactivado (sin modelo)",
       "noModels": "No se encontraron modelos de visión. Comprueba que el servidor responde y tiene un modelo de visión instalado (p. ej. ollama pull llama3.2-vision)."
+    },
+    "vaccineReminder": {
+      "title": "Aviso de caducidad de vacunas",
+      "description": "Avisar en la pantalla de inicio antes de que caduque una vacuna",
+      "off": "Desactivado (solo avisar al caducar)",
+      "daysBefore": "{days} días antes"
     }
   },
   "common": {
@@ -532,7 +538,10 @@
       "complete": "Completar",
       "noVaccines": "No hay vacunas registradas",
       "addFirstVaccine": "Añade la primera vacuna de tu mascota",
-      "optional": "(opcional)"
+      "optional": "(opcional)",
+      "oneYear": "1 año",
+      "threeYears": "3 años",
+      "expiresSoon": "Caduca pronto"
     },
     "weight": {
       "title": "Historial de Peso",

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { petApi } from '../../services/petApi';
+import { addYears } from '../../utils/petUtils';
 
 interface Proposal {
   type: 'pet' | 'weights' | 'vaccines' | 'dewormings' | 'medications' | 'medical_reviews';
@@ -75,6 +76,12 @@ export default function AiSuggestionsReview({ petId, documentId, dogInfo, onDone
     setApproved(next);
   };
 
+  const setDueDate = (i: number, years: number) => {
+    setProposals(prev => prev && prev.map((p, j) =>
+      j === i ? { ...p, data: { ...p.data, next_due_date: addYears(p.data!.vaccine_date, years) } } : p
+    ));
+  };
+
   const handleApply = async () => {
     if (!proposals) return;
     setApplying(true);
@@ -137,6 +144,21 @@ export default function AiSuggestionsReview({ petId, documentId, dogInfo, onDone
                       <p className="text-white break-words">
                         {Object.entries(p.data || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ')}
                       </p>
+                    )}
+                    {p.type === 'vaccines' && (
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="text-slate-400">{t('portfolio.vaccines.nextDueDate')}:</span>
+                        {[1, 3].map(years => (
+                          <button
+                            key={years}
+                            type="button"
+                            onClick={(e) => { e.preventDefault(); setDueDate(i, years); }}
+                            className="px-3 py-1 bg-slate-800 border border-slate-600/50 hover:border-cyan-400/50 hover:text-cyan-300 rounded-lg text-white text-xs transition-all"
+                          >
+                            {t(years === 1 ? 'portfolio.vaccines.oneYear' : 'portfolio.vaccines.threeYears')}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </label>
