@@ -2,10 +2,12 @@ version: '3.8'
 
 services:
   app:
-    image: bansheetech/robipet:latest
-    # build:
-    #   context: .
-    #   dockerfile: Dockerfile
+    # Imagen local (incluye las sugerencias de IA). Ejecuta `npm run build` antes: el Dockerfile copia dist/
+    # Para usar la imagen oficial: image: bansheetech/robipet:latest
+    image: robipet:local
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: robipet
     ports:
       - "29724:8081"

@@ -80,15 +80,29 @@ function analyzeDocumentWithVision($database, $petId, $documentId) {
     $paths = array_column($document['files'] ?? [], 'file_path');
     if (!$paths && !empty($document['file_path'])) $paths = [$document['file_path']];
 
-    // shortcut: solo imágenes; PDF/DOC no se envían (requeriría convertirlos a imagen)
+    // shortcut: DOC/DOCX/TXT no se envían; solo imágenes y PDF (convertido a PNG con pdftoppm)
     $mimes = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
+    $toImage = fn($mime, $file) => ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file))]];
     $uploadsRoot = realpath(__DIR__ . '/uploads/documents');
     $images = [];
     foreach ($paths as $p) {
         $full = realpath(__DIR__ . '/' . $p);
         $ext = strtolower(pathinfo((string)$full, PATHINFO_EXTENSION));
-        if (!$full || !$uploadsRoot || strpos($full, $uploadsRoot) !== 0 || !isset($mimes[$ext])) continue;
-        $images[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mimes[$ext] . ';base64,' . base64_encode(file_get_contents($full))]];
+        if (!$full || !$uploadsRoot || strpos($full, $uploadsRoot) !== 0) continue;
+        if (isset($mimes[$ext])) {
+            $images[] = $toImage($mimes[$ext], $full);
+        } elseif ($ext === 'pdf') {
+            // shortcut: solo las 4 primeras páginas para acotar el tiempo del modelo; subir si hay informes largos
+            $prefix = sys_get_temp_dir() . '/robipet_pdf_' . uniqid();
+            exec('pdftoppm -png -r 150 -l 4 ' . escapeshellarg($full) . ' ' . escapeshellarg($prefix) . ' 2>&1', $output, $code);
+            if ($code !== 0) error_log("AI vision: pdftoppm falló ($code): " . implode(' ', $output));
+            $pages = glob($prefix . '*.png') ?: [];
+            natsort($pages);
+            foreach ($pages as $png) {
+                $images[] = $toImage('image/png', $png);
+                unlink($png);
+            }
+        }
     }
     if (!$images) {
         return ['enabled' => true, 'proposals' => []];
@@ -142,7 +156,8 @@ function analyzeDocumentWithVision($database, $petId, $documentId) {
     foreach ($schema as $type => $keys) {
         foreach (is_array($parsed[$type] ?? null) ? $parsed[$type] : [] as $item) {
             if (!is_array($item)) continue;
-            $data = array_intersect_key($item, array_flip($keys));
+            // El modelo rellena lo desconocido con null/""/0 (p. ej. cost: 0): descartarlo
+            $data = array_filter(array_intersect_key($item, array_flip($keys)), fn($v) => $v !== null && $v !== '' && $v !== 0 && $v !== 0.0);
             // Los certificados rara vez fechan el peso: usar la fecha del documento
             if ($type === 'weights' && empty($data['measurement_date'])) $data['measurement_date'] = $document['upload_date'];
             // Los dos primeros campos (nombre/valor + fecha) son obligatorios; medical_reviews solo la fecha
