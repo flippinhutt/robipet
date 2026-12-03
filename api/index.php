@@ -526,63 +526,11 @@ if (preg_match('/^pets\/(\d+)\/complete$/', $path, $matches)) {
     $documentId = $matches[2];
     if ($method === 'PUT') {
         
+        // PHP no rellena $_FILES ni $_POST en PUT: los archivos se gestionan con pets/{id}/documents/{id}/files
         $input = [];
-        
-        
-        // Manejar upload de archivo si está presente (igual que en POST)
-        if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
-            try {
-                $uploadedFile = $_FILES['file'];
 
-                // Validar tamaño (máximo 10MB para documentos)
-                if ($uploadedFile['size'] > 10 * 1024 * 1024) {
-                    http_response_code(400);
-                    echo json_encode(['success' => false, 'message' => 'El archivo es demasiado grande. Máximo 10MB']);
-                    exit;
-                }
-
-                // Validar extensión del archivo
-                $extension = validateDocumentExtension($uploadedFile['name']);
-
-                // Crear directorio uploads/documents si no existe
-                $uploadDir = __DIR__ . '/uploads/documents/';
-                if (!file_exists($uploadDir)) {
-                    mkdir($uploadDir, 0755, true);
-                }
-
-                // Obtener el archivo anterior para eliminarlo (necesitamos crear un método en Database para esto)
-                $oldDocument = null; // Por ahora, no eliminamos el archivo anterior - TODO: mejorar esto
-
-                // Generar nombre único para el archivo nuevo (con extensión validada)
-                $fileName = 'document_' . $petId . '_' . uniqid() . '_' . time() . '.' . $extension;
-                $filePath = $uploadDir . $fileName;
-                
-                // Mover el archivo subido
-                if (!move_uploaded_file($uploadedFile['tmp_name'], $filePath)) {
-                    http_response_code(500);
-                    echo json_encode(['success' => false, 'message' => 'Error al guardar el archivo']);
-                    exit;
-                }
-                
-                // Eliminar el archivo anterior si existía
-                if ($oldDocument && !empty($oldDocument['file_path']) && file_exists(__DIR__ . '/' . $oldDocument['file_path'])) {
-                    unlink(__DIR__ . '/' . $oldDocument['file_path']);
-                }
-                
-                $input['file_path'] = 'uploads/documents/' . $fileName;
-            } catch (Exception $e) {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => $e->getMessage()]);
-                exit;
-            }
-        }
-        
         // Obtener datos del formulario
         foreach ($_POST as $key => $value) {
-            // No sobrescribir file_path si ya se estableció por el upload de archivo
-            if ($key === 'file_path' && isset($input['file_path'])) {
-                continue;
-            }
             $input[$key] = $value;
             error_log("index.php - PUT document - Added to input: $key = " . json_encode($value));
         }

@@ -39,6 +39,7 @@ import WeightForm from './DogPortfolio/WeightForm';
 import DocumentsCard from './DogPortfolio/DocumentsCard';
 import DocumentsForm from './DogPortfolio/DocumentsForm';
 import AiSuggestionsReview from './DogPortfolio/AiSuggestionsReview';
+import VetReport from './DogPortfolio/VetReport';
 import NotificationBadge from './Visuals/NotificationBadge';
 
 // Row components for lists
@@ -90,6 +91,7 @@ export default function DogPortfolio() {
   const [activeSection, setActiveSection] = useState<SectionType>('summary');
   const [activeHealthSub, setActiveHealthSub] = useState<HealthSubSection>('timeline');
   const [aiReviewDocId, setAiReviewDocId] = useState<number | null>(null);
+  const [showVetReport, setShowVetReport] = useState(false);
 
   // Reset to summary when pet changes from SharedHeader
   useEffect(() => {
@@ -856,6 +858,18 @@ export default function DogPortfolio() {
           />
         </div>
 
+        {activeSection === 'summary' && portfolio && (
+          <div className="flex justify-end mb-4">
+            <button
+              onClick={() => setShowVetReport(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-sm font-medium hover:bg-slate-700 transition-colors"
+            >
+              <Icon icon="mdi:file-document-outline" className="w-4 h-4" />
+              {t('portfolio.report.button')}
+            </button>
+          </div>
+        )}
+
         {/* Section Content */}
         <div className="min-h-[60vh]">
           {renderSectionContent()}
@@ -880,6 +894,16 @@ export default function DogPortfolio() {
           />
         );
       })()}
+
+      {showVetReport && portfolio && (
+        <VetReport
+          portfolio={portfolio}
+          t={t}
+          formatDate={formatDateLocalized}
+          formatWeight={formatWeight}
+          onClose={() => setShowVetReport(false)}
+        />
+      )}
 
       {/* Toast */}
       {toast && (

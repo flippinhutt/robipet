@@ -478,7 +478,10 @@ class Database {
             $this->connection->prepare("DELETE FROM medical_reviews WHERE pet_id = ?")->execute([$id]);
             $this->connection->prepare("DELETE FROM medications WHERE pet_id = ?")->execute([$id]);
             $this->connection->prepare("DELETE FROM dewormings WHERE pet_id = ?")->execute([$id]);
-            $this->connection->prepare("DELETE FROM documents WHERE pet_id = ?")->execute([$id]);
+            // Documentos uno a uno para borrar también sus archivos del disco
+            foreach ($this->getPetDocuments($id) as $document) {
+                $this->deletePetDocument($id, $document['id']);
+            }
             
             // Eliminar mascota
             $stmt = $this->connection->prepare("DELETE FROM pets WHERE id = ?");
@@ -1242,10 +1245,7 @@ class Database {
                 $setClauses[] = "upload_date = ?";
                 $params[] = $data['upload_date'];
             }
-            if (isset($data['file_path'])) {
-                $setClauses[] = "file_path = ?";
-                $params[] = $data['file_path'];
-            }
+            // file_path no se acepta del cliente: deletePetDocument borra esa ruta del disco
             if (isset($data['description'])) {
                 $setClauses[] = "description = ?";
                 $params[] = $data['description'];
