@@ -910,6 +910,15 @@
       "discard": "Descartar",
       "applied": "Cambios aprobados guardados",
       "error": "Falló el análisis con IA"
+    },
+    "report": {
+      "button": "Informe veterinario",
+      "title": "Informe de salud: {name}",
+      "generated": "Generado el {date}",
+      "print": "Imprimir / Guardar como PDF",
+      "close": "Cerrar",
+      "activeMedications": "Medicación activa",
+      "none": "Sin registros"
     }
   },
   "timeline": {

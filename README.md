@@ -37,6 +37,7 @@ Managing your pet's health shouldn't be complicated. **RobiPet** transforms the 
 - **📊 Weight & Growth Monitoring** - Track your pet's development over time
 - **📄 Document Management** - Store certificates, medical reports, and insurance (images and PDFs)
 - **🏠 Home Assistant** - Read-only sensors for vaccines, weight, medications and vet visits
+- **🩺 Vet Report** - One printable page with vaccines, medications, visits and weights. Save it as PDF to share with your vet
 - **🌐 Multi-Language Support** - English, Spanish and German
 - **📱 Mobile-First Design** - Perfect on any device, anywhere
 
@@ -153,6 +154,10 @@ Each pet has: `id, name, species, breed, color, microchip, birth_date, age_years
 
 The token only works on `GET /api/ha/*`; it can't write or reach users or settings. Keep it in `secrets.yaml`.
 
+### 🩺 Vet Report
+
+On a pet's summary page, click **Vet report**. It shows the pet's details, active medications, every vaccine, vet visits, dewormings and the last 12 weights. Click **Print / Save as PDF** and choose "Save as PDF" in the print dialog to get a file you can email to your vet.
+
 ### 🛠️ Development
 
 <details>
@@ -263,8 +268,8 @@ RobiPet seamlessly integrates with your daily routine:
 - [x] AI document scanning (suggestions need your approval)
 - [x] Home Assistant integration (read-only)
 - [ ] AI-powered health insights
-- [ ] Export to PDF reports
-- [ ] Share with vets - Export reports for veterinary visits
+- [x] Export to PDF reports (print / save as PDF)
+- [x] Share with vets - Export reports for veterinary visits
 - [ ] Calendar integration
 - [ ] Notifications via email or another app like ntfy.sh
 

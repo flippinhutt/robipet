@@ -6,3 +6,13 @@
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+/* Informe veterinario: al imprimir solo se muestra el informe, con todas sus páginas */
+@media print {
+  body:has(#vet-report) > *:not(#vet-report) {
+    display: none !important;
+  }
+  #vet-report {
+    position: static !important;
+    overflow: visible !important;
+  }
+}

@@ -910,6 +910,15 @@
       "discard": "Discard",
       "applied": "Approved changes saved",
       "error": "AI analysis failed"
+    },
+    "report": {
+      "button": "Vet report",
+      "title": "Health report: {name}",
+      "generated": "Generated {date}",
+      "print": "Print / Save as PDF",
+      "close": "Close",
+      "activeMedications": "Active medications",
+      "none": "None recorded"
     }
   },
   "timeline": {

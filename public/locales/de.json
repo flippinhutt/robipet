@@ -893,6 +893,15 @@
       "discard": "Verwerfen",
       "applied": "Genehmigte Änderungen gespeichert",
       "error": "KI-Analyse fehlgeschlagen"
+    },
+    "report": {
+      "button": "Tierarztbericht",
+      "title": "Gesundheitsbericht: {name}",
+      "generated": "Erstellt am {date}",
+      "print": "Drucken / Als PDF speichern",
+      "close": "Schließen",
+      "activeMedications": "Aktuelle Medikamente",
+      "none": "Keine Einträge"
     }
   },
   "petList": {
