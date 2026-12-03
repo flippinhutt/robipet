@@ -87,10 +87,9 @@ openssl rand -base64 32
 # Output: xK8vN2mP9qR4sT6wY1zA3bC5dE7fG0hJ2kL4mN6pQ==
 ```
 
-**Set it in your docker-compose.yml:**
-```yaml
-environment:
-  - JWT_SECRET=your_generated_secure_key_here
+**Set it in a `.env` file next to docker-compose.yml** (copy `.env.example`; `.env` is git-ignored):
+```bash
+JWT_SECRET=your_generated_secure_key_here
 ```
 
 Or via Docker run command:

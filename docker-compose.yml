@@ -18,11 +18,14 @@ services:
     environment:
       - APACHE_RUN_USER=www-data
       - APACHE_RUN_GROUP=www-data
-      # IMPORTANTE: Cambia este valor por una clave segura única en producción
-      # Debe ser una string larga (mínimo 32 caracteres), compleja e impredecible
-      # Ejemplo: MiClaveSecretaRobiPet2024_NuncaLaCompartas!
-      # O genera una aleatoria: openssl rand -base64 32
-      - JWT_SECRET=CHANGE_THIS_IN_PRODUCTION_USE_A_SECURE_RANDOM_STRING
+      # IMPORTANTE: define JWT_SECRET en .env (ver .env.example), nunca aquí.
+      # Genera una aleatoria: openssl rand -base64 32
+      - JWT_SECRET=${JWT_SECRET:-}
+      # Opcional: modelo de visión (API compatible con OpenAI). Se definen en .env (ver .env.example).
+      # Sin AI_VISION_BASE_URL queda desactivado. Las sugerencias siempre requieren aprobación del usuario.
+      - AI_VISION_BASE_URL=${AI_VISION_BASE_URL:-}
+      - AI_VISION_MODEL=${AI_VISION_MODEL:-}
+      - AI_VISION_API_KEY=${AI_VISION_API_KEY:-}
     restart: unless-stopped
 
 volumes:

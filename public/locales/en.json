@@ -270,6 +270,16 @@
       "description": "Customize the application appearance",
       "darkMode": "Automatic dark mode",
       "reducedAnimations": "Reduced animations"
+    },
+    "aiVision": {
+      "title": "AI vision model",
+      "description": "Model used to suggest data from uploaded images",
+      "refresh": "Refresh model list",
+      "loading": "Loading models...",
+      "notConfigured": "Set AI_VISION_BASE_URL in docker-compose.yml to enable this.",
+      "useDefault": "Default ({model})",
+      "disabled": "Off (no model selected)",
+      "noModels": "No vision models found. Check that the server is reachable and has a vision model installed (e.g. ollama pull llama3.2-vision)."
     }
   },
   "common": {
@@ -546,8 +556,6 @@
       "average": "Average",
       "noWeightHistory": "No weight records",
       "addFirstWeightRecord": "Add your pet's first weight record",
-      "editRecordTitle": "Edit record",
-      "deleteRecordTitle": "Delete record",
       "editFormSubtitle": "Modify the weight data",
       "newFormSubtitle": "Register a new weight for your pet",
       "weightPlaceholder": "e.g.: 25.5"
@@ -635,7 +643,7 @@
       "kg": "kg",
       "form": {
         "newTitle": "New Deworming",
-        "editTitle": "Edit Deworming", 
+        "editTitle": "Edit Deworming",
         "newSubtitle": "Register a new deworming for your pet",
         "editSubtitle": "Modify the deworming data",
         "productLabel": "Product/Medication *",
@@ -645,7 +653,7 @@
         "weightPlaceholder": "e.g.: 25.5",
         "weightInfo": "If you enter a weight, it will be added to the history when the deworming is completed",
         "nextDateLabel": "Next date",
-        "veterinarianLabel": "Clinic/Veterinarian", 
+        "veterinarianLabel": "Clinic/Veterinarian",
         "veterinarianPlaceholder": "Clinic or veterinarian name",
         "statusLabel": "Status",
         "statusPending": "Pending",
@@ -874,6 +882,16 @@
       "entriesLinked": "entries linked",
       "selectDocuments": "Select documents",
       "linkedToOther": "Linked to"
+    },
+    "aiReview": {
+      "title": "AI suggestions",
+      "analyzing": "Analyzing document with AI...",
+      "instructions": "The AI found the data below. Nothing is saved until you tick it and click Apply.",
+      "noSuggestions": "The AI found nothing to update.",
+      "apply": "Apply selected ({count})",
+      "discard": "Discard",
+      "applied": "Approved changes saved",
+      "error": "AI analysis failed"
     }
   },
   "timeline": {

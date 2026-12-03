@@ -38,6 +38,7 @@ import WeightCard from './DogPortfolio/WeightCard';
 import WeightForm from './DogPortfolio/WeightForm';
 import DocumentsCard from './DogPortfolio/DocumentsCard';
 import DocumentsForm from './DogPortfolio/DocumentsForm';
+import AiSuggestionsReview from './DogPortfolio/AiSuggestionsReview';
 import NotificationBadge from './Visuals/NotificationBadge';
 
 // Row components for lists
@@ -87,6 +88,7 @@ export default function DogPortfolio() {
   // Navigation state
   const [activeSection, setActiveSection] = useState<SectionType>('summary');
   const [activeHealthSub, setActiveHealthSub] = useState<HealthSubSection>('timeline');
+  const [aiReviewDocId, setAiReviewDocId] = useState<number | null>(null);
 
   // Reset to summary when pet changes from SharedHeader
   useEffect(() => {
@@ -217,7 +219,8 @@ export default function DogPortfolio() {
     (message: string) => showToast(message, 'success'),
     (message: string) => showToast(message, 'error'),
     fetchDogPortfolio,
-    t
+    t,
+    setAiReviewDocId
   );
 
   // Confirmation actions
@@ -630,6 +633,28 @@ export default function DogPortfolio() {
           onCancel={cancelDocumentsForm}
           linkableItems={{ vaccines: vaccines || [], medications, dewormings, medicalReviews }}
         />
+      </Modal>
+      <Modal
+        isOpen={aiReviewDocId !== null}
+        onClose={() => setAiReviewDocId(null)}
+        title={t('portfolio.aiReview.title')}
+        size="lg"
+      >
+        {aiReviewDocId !== null && (
+          <AiSuggestionsReview
+            petId={getCurrentPetId()}
+            documentId={aiReviewDocId}
+            dogInfo={dog_info}
+            onError={(message: string) => showToast(message, 'error')}
+            onDone={(applied: boolean) => {
+              setAiReviewDocId(null);
+              if (applied) {
+                showToast(t('portfolio.aiReview.applied'), 'success');
+                fetchDogPortfolio();
+              }
+            }}
+          />
+        )}
       </Modal>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {documents

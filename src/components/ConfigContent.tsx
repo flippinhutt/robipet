@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import UsersList from './UsersList';
 import Toast from './Visuals/Toast';
@@ -5,12 +6,17 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useConfigNavigation } from '../hooks/useConfigNavigation.ts';
 import { useToast } from '../hooks/useToast';
 import { useSettings } from '../hooks/useSettings';
+import AiVisionSetting from './ConfigContent/AiVisionSetting';
 
 export default function ConfigContent() {
   const { t, locale, changeLanguage, loading } = useTranslation();
   const { currentSection, handleSectionChange } = useConfigNavigation();
   const { toast, showToast, hideToast } = useToast();
   const { settings, updateSetting, getCurrencyIcon } = useSettings();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    try { setIsAdmin(JSON.parse(localStorage.getItem('user') || '{}').role === 'admin'); } catch { /* sin sesión válida */ }
+  }, []);
 
   const sections = [
     { id: 'general', icon: 'mdi:cog', label: t('config.general') },
@@ -377,6 +383,9 @@ export default function ConfigContent() {
           <Icon icon="mdi:chevron-down" className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
         </div>
       </div>
+
+      {/* AI Vision model (admin only; the API enforces it too) */}
+      {isAdmin && <AiVisionSetting updateSetting={updateSetting} />}
     </div>
   );
 
