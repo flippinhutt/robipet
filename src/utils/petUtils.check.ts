@@ -17,3 +17,25 @@ console.assert(ids(r.expiringSoon) === '', 'soon10 ' + ids(r.expiringSoon));
 r = getVaccineExpiry(vs, 0);
 console.assert(ids(r.expiringSoon) === '' && ids(r.expired) === '3', 'off');
 console.log('getVaccineExpiry ok');
+
+// Alias: nombres distintos de la misma vacuna se agrupan
+import { getVaccineGroupKey, groupVaccines } from './petUtils.ts';
+console.assert(getVaccineGroupKey('Rabies vaccine') === getVaccineGroupKey('RABIES'), 'rabies vaccine');
+console.assert(getVaccineGroupKey('Distemper') === getVaccineGroupKey('DHPP'), 'distemper');
+console.assert(getVaccineGroupKey('DA2PP Vaccination') === 'dhpp', 'da2pp');
+console.assert(getVaccineGroupKey('Lepto') !== getVaccineGroupKey('DHPP'), 'lepto separate');
+console.assert(getVaccineGroupKey('Foo') === 'foo', 'unknown passthrough');
+console.assert(getVaccineGroupKey('Foo', 'Bar = foo') === 'bar', 'custom alias');
+const g = groupVaccines([
+  { id: 1, vaccine_name: 'Rabies', vaccine_date: '2024-01-01' },
+  { id: 2, vaccine_name: 'Rabies vaccine', vaccine_date: '2026-01-01' },
+  { id: 3, vaccine_name: 'Distemper', vaccine_date: '2025-01-01' },
+  { id: 4, vaccine_name: 'DHPP', vaccine_date: '2025-06-01' },
+]);
+console.assert(g.length === 2 && g[0].latest.id === 2 && g[0].earlier[0].id === 1 && g[1].latest.id === 4 && g[1].earlier[0].id === 3, 'groups ' + JSON.stringify(g));
+const exp = getVaccineExpiry([
+  { id: 1, vaccine_name: 'Distemper', vaccine_date: shift(-800), next_due_date: shift(-30) },
+  { id: 2, vaccine_name: 'DHPP', vaccine_date: shift(-10), next_due_date: shift(1000) },
+], 30);
+console.assert(exp.expired.length === 0, 'alias supersedes');
+console.log('vaccine aliases ok');

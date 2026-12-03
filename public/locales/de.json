@@ -269,6 +269,13 @@
       "description": "Auf der Startseite warnen, bevor eine Impfung abläuft",
       "off": "Aus (nur nach Ablauf warnen)",
       "daysBefore": "{days} Tage vorher"
+    },
+    "vaccineAliases": {
+      "title": "Impfstoff-Aliase",
+      "description": "Namen für denselben Impfstoff werden zusammengefasst",
+      "reset": "Zurücksetzen",
+      "saved": "Impfstoff-Aliase gespeichert",
+      "hint": "Ein Impfstoff pro Zeile: Name = Alias, Alias. Groß-/Kleinschreibung, Satzzeichen und das Wort \"Impfung\" werden ignoriert."
     }
   },
   "common": {
@@ -519,7 +526,9 @@
       "optional": "(optional)",
       "oneYear": "1 Jahr",
       "threeYears": "3 Jahre",
-      "expiresSoon": "Läuft bald ab"
+      "expiresSoon": "Läuft bald ab",
+      "showEarlierDoses": "{count} frühere Dosen anzeigen",
+      "hideEarlierDoses": "{count} frühere Dosen ausblenden"
     },
     "weight": {
       "title": "Gewichtsverlauf",

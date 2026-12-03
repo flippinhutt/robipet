@@ -286,6 +286,13 @@
       "description": "Avisar en la pantalla de inicio antes de que caduque una vacuna",
       "off": "Desactivado (solo avisar al caducar)",
       "daysBefore": "{days} días antes"
+    },
+    "vaccineAliases": {
+      "title": "Alias de vacunas",
+      "description": "Los nombres que se refieren a la misma vacuna se agrupan",
+      "reset": "Restablecer",
+      "saved": "Alias de vacunas guardados",
+      "hint": "Una vacuna por línea: Nombre = alias, alias. Se ignoran mayúsculas, signos y la palabra \"vacuna\"."
     }
   },
   "common": {
@@ -541,7 +548,9 @@
       "optional": "(opcional)",
       "oneYear": "1 año",
       "threeYears": "3 años",
-      "expiresSoon": "Caduca pronto"
+      "expiresSoon": "Caduca pronto",
+      "showEarlierDoses": "Mostrar {count} dosis anteriores",
+      "hideEarlierDoses": "Ocultar {count} dosis anteriores"
     },
     "weight": {
       "title": "Historial de Peso",

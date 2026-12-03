@@ -286,6 +286,13 @@
       "description": "Warn on the home screen before a vaccine expires",
       "off": "Off (only warn once expired)",
       "daysBefore": "{days} days before"
+    },
+    "vaccineAliases": {
+      "title": "Vaccine aliases",
+      "description": "Names that refer to the same vaccine are grouped together",
+      "reset": "Reset to defaults",
+      "saved": "Vaccine aliases saved",
+      "hint": "One vaccine per line: Name = alias, alias. Case, punctuation and the word \"vaccine\" are ignored."
     }
   },
   "common": {
@@ -541,7 +548,9 @@
       "optional": "(optional)",
       "oneYear": "1 year",
       "threeYears": "3 years",
-      "expiresSoon": "Expires soon"
+      "expiresSoon": "Expires soon",
+      "showEarlierDoses": "Show {count} earlier doses",
+      "hideEarlierDoses": "Hide {count} earlier doses"
     },
     "weight": {
       "title": "Weight History",

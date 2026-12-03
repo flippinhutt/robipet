@@ -23,7 +23,7 @@ import { useDocumentsForm } from '../hooks/useDocumentsForm';
 import { useConfirmationActions } from '../hooks/useConfirmationActions';
 import { useModalHandlers } from '../hooks/useModalHandlers';
 import { getModalProps } from '../utils/modalConfigs';
-import { getSizeText, getVaccineStatusColor, getVaccineStatusBadgeData, formatDate, getVaccineExpiry } from '../utils/petUtils';
+import { getSizeText, getVaccineStatusColor, getVaccineStatusBadgeData, formatDate, getVaccineExpiry, groupVaccines } from '../utils/petUtils';
 import { useSettings } from '../hooks/useSettings';
 import { calculateHumanYears } from './PetList/helpers';
 
@@ -51,7 +51,8 @@ import '../styles/dogPortfolio.css';
 
 export default function DogPortfolio() {
   const { t, locale } = useTranslation();
-  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays } = useSettings();
+  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays, getVaccineAliases } = useSettings();
+  const [expandedVaccineGroups, setExpandedVaccineGroups] = useState<Set<number>>(new Set());
 
   // Toast notifications
   const { toast, showToast, hideToast } = useToast();
@@ -299,7 +300,8 @@ export default function DogPortfolio() {
   const dewormings = portfolio?.dewormings || [];
   const medicalReviews = portfolio?.medical_reviews || [];
   const documents = portfolio?.documents || [];
-  const vaccineExpiry = getVaccineExpiry(vaccines, getVaccineReminderDays());
+  const vaccineExpiry = getVaccineExpiry(vaccines, getVaccineReminderDays(), getVaccineAliases());
+  const vaccineGroups = groupVaccines(vaccines, getVaccineAliases());
 
   // Calculate pending counts
   const pendingVaccines = getPendingCount(vaccines, 'vaccines')
@@ -403,9 +405,9 @@ export default function DogPortfolio() {
               />
             </Modal>
             <div className="space-y-3">
-              {vaccines
-                .sort((a: any, b: any) => new Date(b.vaccine_date).getTime() - new Date(a.vaccine_date).getTime())
-                .map((vaccine: any) => (
+              {/* Una fila por vacuna (dosis más reciente); las dosis anteriores se agrupan debajo */}
+              {vaccineGroups.map(({ latest, earlier }) => {
+                const renderRow = (vaccine: any) => (
                   <VaccineRow
                     key={vaccine.id}
                     vaccine={vaccine}
@@ -416,7 +418,29 @@ export default function DogPortfolio() {
                     linkedDocuments={documents.filter((d: any) => d.links?.some((l: any) => l.linked_type === 'vaccine' && Number(l.linked_id) === vaccine.id))}
                     expiry={vaccineExpiry.expired.includes(vaccine) ? 'expired' : vaccineExpiry.expiringSoon.includes(vaccine) ? 'expiring' : undefined}
                   />
-                ))}
+                );
+                const isOpen = expandedVaccineGroups.has(latest.id);
+                return (
+                  <div key={latest.id} className="space-y-2">
+                    {renderRow(latest)}
+                    {earlier.length > 0 && (
+                      <button
+                        onClick={() => {
+                          const next = new Set(expandedVaccineGroups);
+                          isOpen ? next.delete(latest.id) : next.add(latest.id);
+                          setExpandedVaccineGroups(next);
+                        }}
+                        aria-expanded={isOpen}
+                        className="ml-4 flex items-center gap-1 text-sm text-slate-400 hover:text-white transition-colors"
+                      >
+                        <Icon icon="mdi:chevron-down" className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                        {t(isOpen ? 'portfolio.vaccines.hideEarlierDoses' : 'portfolio.vaccines.showEarlierDoses', { count: earlier.length })}
+                      </button>
+                    )}
+                    {isOpen && <div className="ml-4 pl-3 border-l border-slate-700/50 space-y-2 opacity-80">{earlier.map(renderRow)}</div>}
+                  </div>
+                );
+              })}
             </div>
             {vaccines.length === 0 && renderEmptyState('mdi:needle', t('portfolio.vaccines.noVaccines'), t('portfolio.vaccines.addFirstVaccine'))}
           </div>
@@ -648,6 +672,8 @@ export default function DogPortfolio() {
             petId={getCurrentPetId()}
             documentId={aiReviewDocId}
             dogInfo={dog_info}
+            existingVaccines={vaccines || []}
+            vaccineAliases={getVaccineAliases()}
             onError={(message: string) => showToast(message, 'error')}
             onDone={(applied: boolean) => {
               setAiReviewDocId(null);

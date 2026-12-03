@@ -18,8 +18,11 @@ interface HomeViewProps {
 export default function HomeView({ portfolio, onNavigateToSection, t }: HomeViewProps) {
   const { dog_info, vaccines, medications, dewormings, medical_reviews, weight_history, documents } = portfolio || {};
   const [showPendingModal, setShowPendingModal] = useState(false);
-  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays } = useSettings();
-  const vaccineExpiry = useMemo(() => getVaccineExpiry(vaccines, getVaccineReminderDays()), [vaccines, getVaccineReminderDays()]);
+  const { getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays, getVaccineAliases } = useSettings();
+  const vaccineExpiry = useMemo(
+    () => getVaccineExpiry(vaccines, getVaccineReminderDays(), getVaccineAliases()),
+    [vaccines, getVaccineReminderDays(), getVaccineAliases()]
+  );
 
   // Vacunas que requieren atención: pendientes + caducadas + a punto de caducar (sin duplicados)
   const vaccinesNeedingAttention = useMemo(() => {

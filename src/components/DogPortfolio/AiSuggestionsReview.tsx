@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { petApi } from '../../services/petApi';
-import { addYears } from '../../utils/petUtils';
+import { addYears, getVaccineGroupKey } from '../../utils/petUtils';
 
 interface Proposal {
   type: 'pet' | 'weights' | 'vaccines' | 'dewormings' | 'medications' | 'medical_reviews';
@@ -16,6 +16,8 @@ interface AiSuggestionsReviewProps {
   petId: string;
   documentId: number;
   dogInfo: any;
+  existingVaccines: any[];
+  vaccineAliases: string;
   onDone: (applied: boolean) => void;
   onError: (message: string) => void;
 }
@@ -51,7 +53,7 @@ function saveRecord(petId: string, p: Proposal) {
   }
 }
 
-export default function AiSuggestionsReview({ petId, documentId, dogInfo, onDone, onError }: AiSuggestionsReviewProps) {
+export default function AiSuggestionsReview({ petId, documentId, dogInfo, existingVaccines, vaccineAliases, onDone, onError }: AiSuggestionsReviewProps) {
   const { t } = useTranslation();
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [approved, setApproved] = useState<Set<number>>(new Set());
@@ -65,7 +67,11 @@ export default function AiSuggestionsReview({ petId, documentId, dogInfo, onDone
       } else if (!result.data?.enabled) {
         onDone(false); // AI no configurada: no hacer nada
       } else {
-        setProposals(result.data.proposals);
+        // Evitar duplicados: descartar vacunas ya registradas (misma vacuna según alias y misma fecha)
+        const existing = new Set(existingVaccines.map(v => `${getVaccineGroupKey(v.vaccine_name, vaccineAliases)}|${v.vaccine_date}`));
+        setProposals(result.data.proposals.filter((p: Proposal) =>
+          p.type !== 'vaccines' || !existing.has(`${getVaccineGroupKey(p.data!.vaccine_name, vaccineAliases)}|${p.data!.vaccine_date}`)
+        ));
       }
     });
   }, [petId, documentId]);

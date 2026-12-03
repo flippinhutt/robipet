@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { DEFAULT_VACCINE_ALIASES } from '../utils/petUtils';
 
 interface Settings {
   currency: string;
@@ -84,6 +85,8 @@ export const useSettings = () => {
     return isNaN(days) ? 30 : days;
   };
 
+  const getVaccineAliases = () => settings.vaccineAliases ?? DEFAULT_VACCINE_ALIASES;
+
   const formatWeight = (valueInKg: number | string | null | undefined): string => {
     if (valueInKg == null || valueInKg === '') return '';
     const num = typeof valueInKg === 'string' ? parseFloat(valueInKg) : valueInKg;
@@ -94,5 +97,5 @@ export const useSettings = () => {
     return num % 1 === 0 ? num.toString() : num.toFixed(1);
   };
 
-  return { settings, loading, updateSetting, getCurrencySymbol, getCurrencyIcon, getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays };
+  return { settings, loading, updateSetting, getCurrencySymbol, getCurrencyIcon, getDateFormat, getWeightUnitLabel, formatWeight, getVaccineReminderDays, getVaccineAliases };
 };
