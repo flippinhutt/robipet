@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once 'config.php';
 require_once 'database.php';
 require_once 'jwt.php';
+require_once 'ha.php';
 
 // Helper: Validar extensiones de documentos
 function validateDocumentExtension($filename) {
@@ -192,6 +193,24 @@ if (empty($path) && isset($_GET['action'])) {
 }
 
 $database = new Database();
+
+// Home Assistant: token propio de solo lectura, válido únicamente en GET ha/*. Sin HA_API_TOKEN, desactivado (404).
+if (str_starts_with($path, 'ha/')) {
+    $haToken = (string)getenv('HA_API_TOKEN');
+    if ($haToken === '') {
+        http_response_code(404);
+        echo json_encode(['error' => 'Home Assistant API disabled']);
+    } elseif ($method !== 'GET' || !hash_equals($haToken, (string)JWT::getTokenFromHeader())) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Unauthorized']);
+    } elseif ($path === 'ha/summary') {
+        echo json_encode(haSummary($database));
+    } else {
+        http_response_code(404);
+        echo json_encode(['error' => 'Not found']);
+    }
+    exit();
+}
 
 // Proteger todos los endpoints excepto login
 if ($path !== 'login') {

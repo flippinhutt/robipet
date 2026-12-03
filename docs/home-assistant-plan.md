@@ -1,6 +1,6 @@
 # Plan: expose RobiPet data to Home Assistant
 
-Status: plan only, nothing built yet.
+Status: steps 1 to 4 built (`api/ha.php`, README "Home Assistant" section). "Later" items not built.
 
 ## Problem
 

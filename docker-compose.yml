@@ -2,13 +2,9 @@ version: '3.8'
 
 services:
   app:
-    # Imagen local (incluye las sugerencias de IA). Ejecuta `npm run build` antes: el Dockerfile copia dist/
-    # Imagen de CI (GitHub Actions): image: ghcr.io/flippinhutt/robipet:latest (y quitar build:)
-    # Para usar la imagen oficial: image: bansheetech/robipet:latest
-    image: robipet:local
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Imagen publicada por GitHub Actions en cada push a main. Actualizar: docker compose pull && docker compose up -d
+    # Para construir en local: image: robipet:local + build: { context: ., dockerfile: Dockerfile } (antes `npm run build`)
+    image: ghcr.io/flippinhutt/robipet:latest
     container_name: robipet
     ports:
       - "29724:8081"
@@ -29,6 +25,8 @@ services:
       - AI_VISION_BASE_URL=${AI_VISION_BASE_URL:-}
       - AI_VISION_MODEL=${AI_VISION_MODEL:-}
       - AI_VISION_API_KEY=${AI_VISION_API_KEY:-}
+      # Opcional: token de solo lectura para Home Assistant (GET /api/ha/summary). Vacío = desactivado.
+      - HA_API_TOKEN=${HA_API_TOKEN:-}
     restart: unless-stopped
 
 volumes:

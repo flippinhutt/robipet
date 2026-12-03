@@ -107,6 +107,37 @@ docker run -d \
 - Use a different key for each environment
 - If the key is compromised, change it immediately (this will invalidate all existing sessions)
 
+### 🏠 Home Assistant
+
+RobiPet exposes a read-only summary of every pet at `GET /api/ha/summary`. It's off by default.
+
+1. Generate a token (`openssl rand -hex 32`) and set `HA_API_TOKEN=...` in `.env`, then `docker compose up -d`.
+2. In Home Assistant `secrets.yaml`: `robipet_token: "Bearer <your token>"`
+3. In `configuration.yaml` (one block per pet, `pets[0]` is the first pet):
+
+```yaml
+rest:
+  - resource: http://<robipet-host>:29724/api/ha/summary
+    headers:
+      Authorization: !secret robipet_token
+    scan_interval: 900
+    sensor:
+      - name: "Robi next vaccine"
+        value_template: "{{ value_json.pets[0].next_vaccine.due_date if value_json.pets[0].next_vaccine else none }}"
+        device_class: date
+        json_attributes_path: "$.pets[0]"
+        json_attributes: [next_vaccine, overdue_vaccines, expiring_vaccines, active_medications, microchip]
+      - name: "Robi weight"
+        value_template: "{{ value_json.pets[0].weight_kg }}"
+        unit_of_measurement: kg
+      - name: "Robi pending items"
+        value_template: "{{ value_json.pets[0].pending_items }}"
+```
+
+Each pet has: `id, name, species, breed, color, microchip, birth_date, age_years, weight_kg, weight_date, next_vaccine {name, due_date}, overdue_vaccines, expiring_vaccines, next_deworming_date, overdue_dewormings, active_medications [{name, dosage, frequency_hours}], next_vet_visit, last_vet_visit, documents_count, pending_items`. Counts follow the same rules as the app's alerts, including the vaccine reminder window and aliases from Settings.
+
+The token only works on `GET /api/ha/*`; it can't write or reach users or settings. Keep it in `secrets.yaml`, and don't expose RobiPet to the internet without a reverse proxy.
+
 ### Manual Installation
 
 <details>
