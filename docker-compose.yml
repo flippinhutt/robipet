@@ -3,6 +3,7 @@ version: '3.8'
 services:
   app:
     # Imagen local (incluye las sugerencias de IA). Ejecuta `npm run build` antes: el Dockerfile copia dist/
+    # Imagen de CI (GitHub Actions): image: ghcr.io/flippinhutt/robipet:latest (y quitar build:)
     # Para usar la imagen oficial: image: bansheetech/robipet:latest
     image: robipet:local
     build:
