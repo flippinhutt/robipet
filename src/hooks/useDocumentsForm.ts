@@ -42,7 +42,8 @@ export function useDocumentsForm(
   onSuccess: (message: string) => void,
   onError: (message: string) => void,
   onRefresh: () => Promise<void>,
-  t?: (key: string, params?: Record<string, string | number>) => string
+  t?: (key: string, params?: Record<string, string | number>) => string,
+  onFilesAdded?: (documentId: number) => void
 ) {
   const [showDocumentsForm, setShowDocumentsForm] = useState(false);
   const [editingDocument, setEditingDocument] = useState<any>(null);
@@ -229,6 +230,7 @@ export function useDocumentsForm(
             onError((t ? t('toast.document.addFilesError') : 'Error adding files') + ': ' + addFilesResult.message);
             return;
           }
+          onFilesAdded?.(editingDocument.id);
         }
 
         onSuccess(t ? t('toast.document.saveSuccess') : 'Document updated successfully');
@@ -263,6 +265,7 @@ export function useDocumentsForm(
           if (newDocId && documentsForm.links && documentsForm.links.length > 0) {
             await petApi.setDocumentLinks(petId, newDocId, documentsForm.links);
           }
+          if (newDocId && totalFiles > 0) onFilesAdded?.(newDocId);
 
           const message = totalFiles === 0
             ? (t ? t('toast.document.createSuccess') : 'Document created successfully')
@@ -282,7 +285,7 @@ export function useDocumentsForm(
     } finally {
       setSavingDocument(false);
     }
-  }, [documentsForm, editingDocument, getCurrentPetId, onSuccess, onError, onRefresh]);
+  }, [documentsForm, editingDocument, getCurrentPetId, onSuccess, onError, onRefresh, onFilesAdded]);
 
   const cancelDocumentsForm = useCallback(() => {
     setShowDocumentsForm(false);

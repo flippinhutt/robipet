@@ -30,6 +30,150 @@ function validateDocumentExtension($filename) {
     return $extension;
 }
 
+// Helper: Petición al servidor de IA (GET si no hay body). Devuelve el cuerpo crudo o false.
+function aiVisionRequest($url, $body = null, $timeout = 15) {
+    $headers = "Content-Type: application/json\r\n";
+    if (getenv('AI_VISION_API_KEY')) $headers .= "Authorization: Bearer " . getenv('AI_VISION_API_KEY') . "\r\n";
+    return @file_get_contents($url, false, stream_context_create(['http' => [
+        'method' => $body === null ? 'GET' : 'POST', 'header' => $headers, 'content' => $body ?? '',
+        'timeout' => $timeout, 'ignore_errors' => true
+    ]]));
+}
+
+// Helper: Listar modelos con visión. Ollama informa 'capabilities'; otros servidores no, así que se listan todos.
+function listVisionModels($baseUrl) {
+    $root = preg_replace('#/v1$#', '', $baseUrl);
+    $tags = json_decode((string)aiVisionRequest($root . '/api/tags'), true);
+    if (isset($tags['models']) && is_array($tags['models'])) {
+        $models = [];
+        foreach ($tags['models'] as $m) {
+            $show = json_decode((string)aiVisionRequest($root . '/api/show', json_encode(['model' => $m['name']])), true);
+            $caps = $show['capabilities'] ?? null;
+            // Ollama antiguo sin 'capabilities': mostrar el modelo igualmente
+            if (!is_array($caps) || in_array('vision', $caps)) $models[] = $m['name'];
+        }
+        return $models;
+    }
+    $list = json_decode((string)aiVisionRequest($baseUrl . '/models'), true);
+    return array_column($list['data'] ?? [], 'id');
+}
+
+// Helper: Analizar imágenes de un documento con un modelo de visión (API compatible con OpenAI).
+// Solo devuelve propuestas; nunca escribe en la BD. El usuario las aprueba en el frontend.
+function analyzeDocumentWithVision($database, $petId, $documentId) {
+    $baseUrl = rtrim((string)getenv('AI_VISION_BASE_URL'), '/');
+    $model = $database->getSetting('aiVisionModel') ?: getenv('AI_VISION_MODEL');
+    if (!$baseUrl || !$model) {
+        return ['enabled' => false, 'proposals' => []];
+    }
+
+    $document = null;
+    foreach ($database->getPetDocuments($petId) as $doc) {
+        if ((int)$doc['id'] === (int)$documentId) $document = $doc;
+    }
+    $pet = $database->getPetById($petId);
+    if (!$document || !$pet) {
+        http_response_code(404);
+        return ['success' => false, 'message' => 'Document not found'];
+    }
+
+    $paths = array_column($document['files'] ?? [], 'file_path');
+    if (!$paths && !empty($document['file_path'])) $paths = [$document['file_path']];
+
+    // shortcut: DOC/DOCX/TXT no se envían; solo imágenes y PDF (convertido a PNG con pdftoppm)
+    $mimes = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
+    $toImage = fn($mime, $file) => ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file))]];
+    $uploadsRoot = realpath(__DIR__ . '/uploads/documents');
+    $images = [];
+    foreach ($paths as $p) {
+        $full = realpath(__DIR__ . '/' . $p);
+        $ext = strtolower(pathinfo((string)$full, PATHINFO_EXTENSION));
+        if (!$full || !$uploadsRoot || strpos($full, $uploadsRoot) !== 0) continue;
+        if (isset($mimes[$ext])) {
+            $images[] = $toImage($mimes[$ext], $full);
+        } elseif ($ext === 'pdf') {
+            // shortcut: solo las 4 primeras páginas para acotar el tiempo del modelo; subir si hay informes largos
+            $prefix = sys_get_temp_dir() . '/robipet_pdf_' . uniqid();
+            exec('pdftoppm -png -r 150 -l 4 ' . escapeshellarg($full) . ' ' . escapeshellarg($prefix) . ' 2>&1', $output, $code);
+            if ($code !== 0) error_log("AI vision: pdftoppm falló ($code): " . implode(' ', $output));
+            $pages = glob($prefix . '*.png') ?: [];
+            natsort($pages);
+            foreach ($pages as $png) {
+                $images[] = $toImage('image/png', $png);
+                unlink($png);
+            }
+        }
+    }
+    if (!$images) {
+        return ['enabled' => true, 'proposals' => []];
+    }
+
+    $prompt = "You extract pet health data from images for a " . ($pet['species'] ?? 'pet') . " named " . $pet['name'] . ".\n"
+        . "Reply with ONLY a JSON object, no prose, using this shape (omit anything not clearly visible; dates as YYYY-MM-DD):\n"
+        . '{"pet":{"color":null,"microchip":null,"birth_date":null},'
+        . '"weights":[{"weight_kg":0,"measurement_date":""}],'
+        . '"vaccines":[{"vaccine_name":"","vaccine_date":"","next_due_date":"","veterinarian":""}],'
+        . '"dewormings":[{"product_name":"","treatment_date":"","next_treatment_date":"","veterinarian":""}],'
+        . '"medications":[{"medication_name":"","dosage":"","frequency_hours":0,"start_date":"","end_date":"","veterinarian":""}],'
+        . '"medical_reviews":[{"visit_date":"","visit_type":"routine|illness|emergency|follow_up","veterinarian":"","clinic_name":"","reason":"","diagnosis":"","treatment":"","cost":0}]}' . "\n"
+        . "Rules: set pet.color only if an image is a photo of the animal itself (short coat color description). "
+        . "Set pet.microchip only if a microchip/transponder number is legible (digits only). "
+        . "Set pet.birth_date only if a date of birth is written. Never guess.";
+
+    $body = json_encode([
+        'model' => $model,
+        'temperature' => 0,
+        'messages' => [['role' => 'user', 'content' => array_merge([['type' => 'text', 'text' => $prompt]], $images)]]
+    ]);
+    $raw = aiVisionRequest($baseUrl . '/chat/completions', $body, 180);
+    $text = $raw ? (json_decode($raw, true)['choices'][0]['message']['content'] ?? '') : '';
+    $start = strpos($text, '{');
+    $parsed = $start === false ? null : json_decode(substr($text, $start, strrpos($text, '}') - $start + 1), true);
+    if (!is_array($parsed)) {
+        error_log("AI vision: respuesta no válida: " . substr((string)$raw, 0, 500));
+        http_response_code(502);
+        return ['success' => false, 'message' => 'AI vision model returned no usable data'];
+    }
+
+    // Lista blanca: nombre y raza nunca se proponen. Campos obligatorios primero.
+    $schema = [
+        'weights' => ['weight_kg', 'measurement_date'],
+        'vaccines' => ['vaccine_name', 'vaccine_date', 'next_due_date', 'veterinarian'],
+        'dewormings' => ['product_name', 'treatment_date', 'next_treatment_date', 'veterinarian'],
+        'medications' => ['medication_name', 'start_date', 'dosage', 'frequency_hours', 'end_date', 'veterinarian'],
+        'medical_reviews' => ['visit_date', 'visit_type', 'veterinarian', 'clinic_name', 'reason', 'diagnosis', 'treatment', 'cost'],
+    ];
+    $isDate = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v);
+
+    $proposals = [];
+    $petFields = is_array($parsed['pet'] ?? null) ? $parsed['pet'] : [];
+    foreach (['color', 'microchip', 'birth_date'] as $field) {
+        $value = $petFields[$field] ?? null;
+        if (!is_scalar($value) || trim((string)$value) === '' || (string)$value === (string)($pet[$field] ?? '')) continue;
+        if ($field === 'birth_date' && !$isDate($value)) continue;
+        $proposals[] = ['type' => 'pet', 'field' => $field, 'current' => $pet[$field] ?? null, 'value' => trim((string)$value)];
+    }
+    foreach ($schema as $type => $keys) {
+        foreach (is_array($parsed[$type] ?? null) ? $parsed[$type] : [] as $item) {
+            if (!is_array($item)) continue;
+            // El modelo rellena lo desconocido con null/""/0 (p. ej. cost: 0): descartarlo
+            $data = array_filter(array_intersect_key($item, array_flip($keys)), fn($v) => $v !== null && $v !== '' && $v !== 0 && $v !== 0.0);
+            // Los certificados rara vez fechan el peso: usar la fecha del documento
+            if ($type === 'weights' && empty($data['measurement_date'])) $data['measurement_date'] = $document['upload_date'];
+            // Los dos primeros campos (nombre/valor + fecha) son obligatorios; medical_reviews solo la fecha
+            $required = $type === 'medical_reviews' ? [$keys[0]] : [$keys[0], $keys[1]];
+            foreach ($required as $k) {
+                if (empty($data[$k])) continue 2;
+            }
+            $dateKey = $type === 'medical_reviews' ? $keys[0] : $keys[1];
+            if (!$isDate($data[$dateKey])) continue;
+            $proposals[] = ['type' => $type, 'data' => $data];
+        }
+    }
+
+    return ['enabled' => true, 'proposals' => $proposals];
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $path = trim($path, '/');
@@ -234,6 +378,10 @@ if (preg_match('/^pets\/(\d+)\/complete$/', $path, $matches)) {
     } elseif ($method === 'GET') {
         $dewormings = $database->getPetDewormings($petId);
         echo json_encode($dewormings);
+    }
+} elseif (preg_match('/^pets\/(\d+)\/documents\/(\d+)\/analyze$/', $path, $matches)) {
+    if ($method === 'POST') {
+        echo json_encode(analyzeDocumentWithVision($database, $matches[1], $matches[2]));
     }
 } elseif (preg_match('/^pets\/(\d+)\/documents\/(\d+)\/links$/', $path, $matches)) {
     $petId = $matches[1];
@@ -873,13 +1021,33 @@ if (preg_match('/^pets\/(\d+)\/complete$/', $path, $matches)) {
             }
             break;
             
+        case 'ai/models':
+            $baseUrl = rtrim((string)getenv('AI_VISION_BASE_URL'), '/');
+            if (($GLOBALS['authenticatedUser']['role'] ?? '') !== 'admin') {
+                http_response_code(403);
+                echo json_encode(['error' => 'Admin only']);
+            } elseif (!$baseUrl) {
+                echo json_encode(['configured' => false, 'models' => []]);
+            } else {
+                echo json_encode([
+                    'configured' => true,
+                    'models' => listVisionModels($baseUrl),
+                    'selected' => $database->getSetting('aiVisionModel') ?: '',
+                    'envDefault' => getenv('AI_VISION_MODEL') ?: ''
+                ]);
+            }
+            break;
+
         case 'settings':
             if ($method === 'GET') {
                 $settings = $database->getSettings();
                 echo json_encode($settings);
             } elseif ($method === 'PUT') {
                 $input = json_decode(file_get_contents('php://input'), true);
-                if (isset($input['key']) && isset($input['value'])) {
+                if (isset($input['key']) && $input['key'] === 'aiVisionModel' && ($GLOBALS['authenticatedUser']['role'] ?? '') !== 'admin') {
+                    http_response_code(403);
+                    echo json_encode(['error' => 'Admin only']);
+                } elseif (isset($input['key']) && isset($input['value'])) {
                     $result = $database->setSetting($input['key'], $input['value']);
                     echo json_encode($result);
                 } else {

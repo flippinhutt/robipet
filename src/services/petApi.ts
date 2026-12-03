@@ -306,6 +306,21 @@ class PetApiService {
     });
   }
 
+  // AI vision: devuelve propuestas sin guardar nada
+  async analyzeDocument(petId: string, documentId: number) {
+    return this.fetchWithErrorHandler<{ enabled: boolean; proposals: any[] }>(`${this.baseUrl}/api/pets/${petId}/documents/${documentId}/analyze`, {
+      method: 'POST'
+    });
+  }
+
+  async updatePet(petId: string, petData: any) {
+    return this.fetchWithErrorHandler(`${this.baseUrl}/api/pets/${petId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(petData)
+    });
+  }
+
   async deleteDocument(petId: string, documentId: number) {
     return this.fetchWithErrorHandler(`${this.baseUrl}/api/pets/${petId}/documents/${documentId}`, {
       method: 'DELETE'

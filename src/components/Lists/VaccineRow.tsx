@@ -26,6 +26,7 @@ interface VaccineRowProps {
   onComplete: (vaccine: Vaccine) => void;
   onDelete: (vaccine: Vaccine) => void;
   linkedDocuments?: LinkedDocument[];
+  expiry?: 'expired' | 'expiring';
 }
 
 export default function VaccineRow({
@@ -34,7 +35,8 @@ export default function VaccineRow({
   onEdit,
   onComplete,
   onDelete,
-  linkedDocuments
+  linkedDocuments,
+  expiry
 }: VaccineRowProps) {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -43,10 +45,14 @@ export default function VaccineRow({
   const statusConfig = {
     pending: { icon: 'mdi:clock-outline', color: 'text-yellow-400', bg: 'bg-yellow-500/10', label: t('portfolio.common.pending') },
     completed: { icon: 'mdi:check-circle', color: 'text-green-400', bg: 'bg-green-500/10', label: t('portfolio.common.completed') },
-    overdue: { icon: 'mdi:alert-circle', color: 'text-red-400', bg: 'bg-red-500/10', label: t('portfolio.common.expired') }
+    overdue: { icon: 'mdi:alert-circle', color: 'text-red-400', bg: 'bg-red-500/10', label: t('portfolio.common.expired') },
+    expiring: { icon: 'mdi:alert', color: 'text-amber-400', bg: 'bg-amber-500/10', label: t('portfolio.vaccines.expiresSoon') }
   };
 
-  const config = statusConfig[status] || statusConfig.pending;
+  // La caducidad manda sobre el estado en el badge; las acciones siguen usando el estado real
+  const config = expiry === 'expired' ? statusConfig.overdue
+    : expiry === 'expiring' ? statusConfig.expiring
+    : statusConfig[status] || statusConfig.pending;
 
   const hasLinkedDocs = linkedDocuments && linkedDocuments.length > 0;
   const hasDetails = vaccine.veterinarian || vaccine.notes || vaccine.next_due_date || hasLinkedDocs;

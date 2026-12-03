@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import UsersList from './UsersList';
 import Toast from './Visuals/Toast';
@@ -5,12 +6,19 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useConfigNavigation } from '../hooks/useConfigNavigation.ts';
 import { useToast } from '../hooks/useToast';
 import { useSettings } from '../hooks/useSettings';
+import AiVisionSetting from './ConfigContent/AiVisionSetting';
+import { DEFAULT_VACCINE_ALIASES } from '../utils/petUtils';
 
 export default function ConfigContent() {
   const { t, locale, changeLanguage, loading } = useTranslation();
   const { currentSection, handleSectionChange } = useConfigNavigation();
   const { toast, showToast, hideToast } = useToast();
   const { settings, updateSetting, getCurrencyIcon } = useSettings();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [aliasDraft, setAliasDraft] = useState<string | null>(null);
+  useEffect(() => {
+    try { setIsAdmin(JSON.parse(localStorage.getItem('user') || '{}').role === 'admin'); } catch { /* sin sesión válida */ }
+  }, []);
 
   const sections = [
     { id: 'general', icon: 'mdi:cog', label: t('config.general') },
@@ -377,6 +385,72 @@ export default function ConfigContent() {
           <Icon icon="mdi:chevron-down" className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
         </div>
       </div>
+
+      {/* Vaccine expiry reminder */}
+      <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 p-4">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+            <Icon icon="mdi:needle" className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-white">{t('config.vaccineReminder.title')}</h3>
+            <p className="text-slate-400 text-sm">{t('config.vaccineReminder.description')}</p>
+          </div>
+        </div>
+
+        <div className="relative">
+          <select
+            className="w-full pl-10 pr-4 py-3 border border-slate-700 rounded-xl bg-slate-800/50 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 appearance-none cursor-pointer"
+            value={settings.vaccineReminderDays ?? '30'}
+            onChange={(e) => updateSetting('vaccineReminderDays', e.target.value)}
+          >
+            <option value="0">{t('config.vaccineReminder.off')}</option>
+            {[7, 14, 30, 60, 90].map(days => (
+              <option key={days} value={String(days)}>{t('config.vaccineReminder.daysBefore', { days })}</option>
+            ))}
+          </select>
+          <Icon icon="mdi:bell-ring-outline" className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <Icon icon="mdi:chevron-down" className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Vaccine aliases */}
+      <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 p-4">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center">
+            <Icon icon="mdi:tag-multiple" className="w-5 h-5 text-white" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-semibold text-white">{t('config.vaccineAliases.title')}</h3>
+            <p className="text-slate-400 text-sm">{t('config.vaccineAliases.description')}</p>
+          </div>
+          <button
+            onClick={async () => {
+              if (await updateSetting('vaccineAliases', DEFAULT_VACCINE_ALIASES)) setAliasDraft(DEFAULT_VACCINE_ALIASES);
+            }}
+            className="px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all"
+          >
+            {t('config.vaccineAliases.reset')}
+          </button>
+        </div>
+        <textarea
+          aria-label={t('config.vaccineAliases.title')}
+          value={aliasDraft ?? settings.vaccineAliases ?? DEFAULT_VACCINE_ALIASES}
+          onChange={(e) => setAliasDraft(e.target.value)}
+          onBlur={async () => {
+            if (aliasDraft !== null && await updateSetting('vaccineAliases', aliasDraft)) {
+              showToast(t('config.vaccineAliases.saved'), 'success');
+            }
+          }}
+          rows={8}
+          spellCheck={false}
+          className="w-full px-4 py-3 border border-slate-700 rounded-xl bg-slate-800/50 text-white font-mono text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all duration-200"
+        />
+        <p className="text-slate-500 text-xs mt-2">{t('config.vaccineAliases.hint')}</p>
+      </div>
+
+      {/* AI Vision model (admin only; the API enforces it too) */}
+      {isAdmin && <AiVisionSetting updateSetting={updateSetting} />}
     </div>
   );
 

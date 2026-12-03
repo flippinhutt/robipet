@@ -74,7 +74,7 @@
       "activeMedications": "Medicamentos activos",
       "activeMedicationsDesc": "{count} tratamientos en curso",
       "upcomingVaccines": "Próximas vacunas",
-      "upcomingVaccinesDesc": "{count} vacunas en los próximos 7 días",
+      "upcomingVaccinesDesc": "{count} vacunas caducan en los próximos {days} días",
       "viewDetails": "Ver detalles"
     },
     "pending": {
@@ -270,6 +270,29 @@
       "description": "Personaliza la apariencia de la aplicación",
       "darkMode": "Modo oscuro automático",
       "reducedAnimations": "Animaciones reducidas"
+    },
+    "aiVision": {
+      "title": "Modelo de visión IA",
+      "description": "Modelo usado para sugerir datos a partir de imágenes subidas",
+      "refresh": "Actualizar lista de modelos",
+      "loading": "Cargando modelos...",
+      "notConfigured": "Define AI_VISION_BASE_URL en docker-compose.yml para activarlo.",
+      "useDefault": "Predeterminado ({model})",
+      "disabled": "Desactivado (sin modelo)",
+      "noModels": "No se encontraron modelos de visión. Comprueba que el servidor responde y tiene un modelo de visión instalado (p. ej. ollama pull llama3.2-vision)."
+    },
+    "vaccineReminder": {
+      "title": "Aviso de caducidad de vacunas",
+      "description": "Avisar en la pantalla de inicio antes de que caduque una vacuna",
+      "off": "Desactivado (solo avisar al caducar)",
+      "daysBefore": "{days} días antes"
+    },
+    "vaccineAliases": {
+      "title": "Alias de vacunas",
+      "description": "Los nombres que se refieren a la misma vacuna se agrupan",
+      "reset": "Restablecer",
+      "saved": "Alias de vacunas guardados",
+      "hint": "Una vacuna por línea: Nombre = alias, alias. Se ignoran mayúsculas, signos y la palabra \"vacuna\"."
     }
   },
   "common": {
@@ -522,7 +545,12 @@
       "complete": "Completar",
       "noVaccines": "No hay vacunas registradas",
       "addFirstVaccine": "Añade la primera vacuna de tu mascota",
-      "optional": "(opcional)"
+      "optional": "(opcional)",
+      "oneYear": "1 año",
+      "threeYears": "3 años",
+      "expiresSoon": "Caduca pronto",
+      "showEarlierDoses": "Mostrar {count} dosis anteriores",
+      "hideEarlierDoses": "Ocultar {count} dosis anteriores"
     },
     "weight": {
       "title": "Historial de Peso",
@@ -633,7 +661,7 @@
       "kg": "kg",
       "form": {
         "newTitle": "Nueva Desparasitación",
-        "editTitle": "Editar Desparasitación", 
+        "editTitle": "Editar Desparasitación",
         "newSubtitle": "Registrar una nueva desparasitación para tu mascota",
         "editSubtitle": "Modificar los datos de la desparasitación",
         "productLabel": "Producto/Medicamento *",
@@ -643,7 +671,7 @@
         "weightPlaceholder": "ej: 25.5",
         "weightInfo": "Si ingresas un peso, se añadirá al historial cuando la desparasitación se complete",
         "nextDateLabel": "Próxima fecha",
-        "veterinarianLabel": "Clínica/Veterinario", 
+        "veterinarianLabel": "Clínica/Veterinario",
         "veterinarianPlaceholder": "Nombre de la clínica o veterinario",
         "statusLabel": "Estado",
         "statusPending": "Pendiente",
@@ -734,7 +762,7 @@
       },
       "card": {
         "visitTypeRoutine": "Rutina",
-        "visitTypeIllness": "Enfermedad", 
+        "visitTypeIllness": "Enfermedad",
         "visitTypeEmergency": "Emergencia",
         "visitTypeFollowUp": "Seguimiento",
         "dateLabel": "Fecha:",
@@ -872,6 +900,16 @@
       "entriesLinked": "entradas vinculadas",
       "selectDocuments": "Seleccionar documentos",
       "linkedToOther": "Vinculado a"
+    },
+    "aiReview": {
+      "title": "Sugerencias de IA",
+      "analyzing": "Analizando documento con IA...",
+      "instructions": "La IA encontró los datos siguientes. No se guarda nada hasta que los marques y pulses Aplicar.",
+      "noSuggestions": "La IA no encontró nada que actualizar.",
+      "apply": "Aplicar seleccionados ({count})",
+      "discard": "Descartar",
+      "applied": "Cambios aprobados guardados",
+      "error": "Falló el análisis con IA"
     }
   },
   "timeline": {

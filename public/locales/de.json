@@ -107,7 +107,7 @@
       "activeMedications": "Aktive Medikamente",
       "activeMedicationsDesc": "{count} laufende Behandlungen",
       "upcomingVaccines": "Bevorstehende Impfungen",
-      "upcomingVaccinesDesc": "{count} Impfungen in den nächsten 7 Tagen",
+      "upcomingVaccinesDesc": "{count} Impfungen laufen in den nächsten {days} Tagen ab",
       "viewDetails": "Details anzeigen"
     },
     "pending": {
@@ -253,6 +253,29 @@
       "description": "Wählen Sie die Einheit für Gewichtsmessungen",
       "kg": "Kilogramm (kg)",
       "lb": "Pfund (lb)"
+    },
+    "aiVision": {
+      "title": "KI-Bildmodell",
+      "description": "Modell, das aus hochgeladenen Bildern Daten vorschlägt",
+      "refresh": "Modellliste aktualisieren",
+      "loading": "Modelle werden geladen...",
+      "notConfigured": "Setze AI_VISION_BASE_URL in docker-compose.yml, um dies zu aktivieren.",
+      "useDefault": "Standard ({model})",
+      "disabled": "Aus (kein Modell gewählt)",
+      "noModels": "Keine Bildmodelle gefunden. Prüfe, ob der Server erreichbar ist und ein Bildmodell installiert hat (z. B. ollama pull llama3.2-vision)."
+    },
+    "vaccineReminder": {
+      "title": "Impf-Ablauferinnerung",
+      "description": "Auf der Startseite warnen, bevor eine Impfung abläuft",
+      "off": "Aus (nur nach Ablauf warnen)",
+      "daysBefore": "{days} Tage vorher"
+    },
+    "vaccineAliases": {
+      "title": "Impfstoff-Aliase",
+      "description": "Namen für denselben Impfstoff werden zusammengefasst",
+      "reset": "Zurücksetzen",
+      "saved": "Impfstoff-Aliase gespeichert",
+      "hint": "Ein Impfstoff pro Zeile: Name = Alias, Alias. Groß-/Kleinschreibung, Satzzeichen und das Wort \"Impfung\" werden ignoriert."
     }
   },
   "common": {
@@ -500,7 +523,12 @@
       "complete": "Abschließen",
       "noVaccines": "Keine Impfungen erfasst",
       "addFirstVaccine": "Fügen Sie die erste Impfung Ihres Haustieres hinzu",
-      "optional": "(optional)"
+      "optional": "(optional)",
+      "oneYear": "1 Jahr",
+      "threeYears": "3 Jahre",
+      "expiresSoon": "Läuft bald ab",
+      "showEarlierDoses": "{count} frühere Dosen anzeigen",
+      "hideEarlierDoses": "{count} frühere Dosen ausblenden"
     },
     "weight": {
       "title": "Gewichtsverlauf",
@@ -855,6 +883,16 @@
       "identity": "Identität",
       "appearance": "Erscheinungsbild",
       "healthId": "Gesundheit & ID"
+    },
+    "aiReview": {
+      "title": "KI-Vorschläge",
+      "analyzing": "Dokument wird mit KI analysiert...",
+      "instructions": "Die KI hat die folgenden Daten gefunden. Nichts wird gespeichert, bis du sie markierst und auf Übernehmen klickst.",
+      "noSuggestions": "Die KI hat nichts zum Aktualisieren gefunden.",
+      "apply": "Ausgewählte übernehmen ({count})",
+      "discard": "Verwerfen",
+      "applied": "Genehmigte Änderungen gespeichert",
+      "error": "KI-Analyse fehlgeschlagen"
     }
   },
   "petList": {

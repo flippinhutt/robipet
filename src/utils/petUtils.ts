@@ -182,3 +182,63 @@ export const addWeightRecord = async (petId: string, weight: number, date: strin
     console.log('Error al guardar registro de peso:', weightError);
   }
 };
+// Suma años a una fecha YYYY-MM-DD. UTC evita desfases de zona horaria; 29-feb pasa a 1-mar en años no bisiestos
+export const addYears = (date: string, years: number) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y + years, m - 1, d)).toISOString().split('T')[0];
+};
+
+// Alias de vacunas por defecto (editables en Configuración): "Nombre = alias, alias" por línea
+export const DEFAULT_VACCINE_ALIASES = [
+  'Rabies = rabia, tollwut',
+  'DHPP = distemper, da2pp, dapp, dhp, dhlpp, moquillo, staupe',
+  'Leptospirosis = lepto, l4',
+  'Bordetella = kennel cough, tos de las perreras, zwingerhusten',
+  'Canine influenza = civ, dog flu',
+  'Lyme = borreliosis',
+  'FVRCP = feline distemper, panleukopenia',
+  'FeLV = feline leukemia'
+].join('\n');
+
+// Ignora mayúsculas, signos y la palabra "vacuna" en cualquier idioma: "Rabies Vaccine" == "rabies"
+const normalizeVaccineName = (name: string) =>
+  (name || '').toLowerCase().replace(/\b(vaccine|vaccination|vacuna|impfung|impfstoff)\b/g, '').replace(/[^a-z0-9áéíóúñäöüß]+/g, ' ').trim();
+
+// Clave de grupo de una vacuna: el nombre canónico si coincide con algún alias, si no su nombre normalizado
+export const getVaccineGroupKey = (name: string, aliasText: string = DEFAULT_VACCINE_ALIASES) => {
+  const normalized = normalizeVaccineName(name);
+  for (const line of aliasText.split('\n')) {
+    const [canonical, aliases = ''] = line.split('=');
+    const names = [canonical, ...aliases.split(',')].map(normalizeVaccineName).filter(Boolean);
+    if (names.includes(normalized)) return names[0];
+  }
+  return normalized;
+};
+
+// Agrupa los registros por vacuna: la dosis más reciente primero y las anteriores en `earlier`
+export const groupVaccines = (vaccines: any[] = [], aliasText?: string) => {
+  const groups = new Map<string, any[]>();
+  for (const v of vaccines) {
+    const key = getVaccineGroupKey(v.vaccine_name, aliasText);
+    groups.set(key, [...(groups.get(key) || []), v]);
+  }
+  return [...groups.values()]
+    .map(records => {
+      const [latest, ...earlier] = [...records].sort((a, b) => (b.vaccine_date || '').localeCompare(a.vaccine_date || ''));
+      return { latest, earlier };
+    })
+    .sort((a, b) => (b.latest.vaccine_date || '').localeCompare(a.latest.vaccine_date || ''));
+};
+
+// Caducidad de vacunas: solo cuenta la dosis más reciente de cada grupo (un refuerzo sustituye al anterior)
+export const getVaccineExpiry = (vaccines: any[] = [], reminderDays: number, aliasText?: string) => {
+  const latest = groupVaccines(vaccines, aliasText).map(g => g.latest);
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD en hora local
+  const [y, m, d] = today.split('-').map(Number);
+  const soonLimit = new Date(Date.UTC(y, m - 1, d + reminderDays)).toISOString().split('T')[0];
+  const current = latest.filter(v => v.next_due_date);
+  return {
+    expired: current.filter(v => v.next_due_date < today),
+    expiringSoon: reminderDays > 0 ? current.filter(v => v.next_due_date >= today && v.next_due_date <= soonLimit) : []
+  };
+};
