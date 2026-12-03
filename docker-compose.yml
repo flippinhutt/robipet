@@ -17,6 +17,8 @@ services:
     environment:
       - APACHE_RUN_USER=www-data
       - APACHE_RUN_GROUP=www-data
+      # Zona horaria (p. ej. America/Chicago) para calcular "hoy". Se define en .env; por defecto UTC.
+      - TZ=${TZ:-UTC}
       # IMPORTANTE: define JWT_SECRET en .env (ver .env.example), nunca aquí.
       # Genera una aleatoria: openssl rand -base64 32
       - JWT_SECRET=${JWT_SECRET:-}
